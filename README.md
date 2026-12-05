@@ -1,42 +1,42 @@
 # repo-hygiene-reorg
 
-Skill e script de auditoria para limpar repositórios Git de ponta a ponta antes de publicar, abrir para colaboradores ou consolidar a base de código.
+Skill and audit script to clean Git repositories end-to-end before publishing, opening to collaborators, or consolidating a codebase.
 
-## O que esta skill resolve
+## What This Skill Solves
 
-Ao longo de ciclos rápidos de desenvolvimento com agentes e ferramentas locais, repositórios costumam acumular artefatos que não pertencem ao produto:
+Over fast development cycles with local agents and tools, repositories often accumulate artifacts that do not belong in the product:
 
-- Arquivos de configuração, prompts, skills e relatórios de agentes/linters (`.agents/`, `.claude/`, `.codex/`, `.cursor/`, `AGENTS.md`, `CLAUDE.md`, comentários inline de lint, etc.).
-- Código legado sem importadores reais, protótipos descartados e bancos SQLite locais versionados por engano.
-- Diretórios pesados de screenshots, vídeos, ZIPs e catálogos visuais duplicados.
-- Documentos de rodadas anteriores ou insumos de avaliação que precisam ser removidos, organizados em `docs/` ou extraídos para um repositório separado.
-- Nomes reais em fixtures de teste, IPs de servidores, hostnames internos e credenciais antigas ainda acessíveis no histórico do Git.
+- Configuration files, prompts, skills, and reports from agents or linters (`.agents/`, `.claude/`, `.codex/`, `.cursor/`, `AGENTS.md`, `CLAUDE.md`, inline lint comments, etc.).
+- Legacy code with no real importers, discarded prototypes, and local SQLite databases committed by mistake.
+- Heavy directories of screenshots, videos, ZIPs, and duplicate visual catalogs.
+- Documents from previous rounds or evaluation inputs that need to be removed, organized into `docs/`, or extracted into a separate repository.
+- Real names in test fixtures, server IPs, internal hostnames, and old credentials still accessible in Git history.
 
-## Os 3 destinos suportados na triagem
+## The 3 Triage Destinations
 
-| Destino | Quando usar | Efeito |
+| Destination | When to use | Effect |
 |---|---|---|
-| **Deletar de vez** | Lixo de IA, código morto, mídia duplicada, bancos locais, segredos antigos | Removido da árvore atual e purgado de todos os commits com `git-filter-repo` |
-| **Reorganizar em `docs/`** | Documentação técnica, operacional ou de avaliação útil para o time | Movido/padronizado em `docs/`, higienizado de rastros privados e referenciado no `README.md` |
-| **Extrair para `<repo>-docs`** | Manuais extensos, atas, áudios e relatórios históricos que devem sair do repo de código | Filtrado para um repositório privado separado com readback antes da purga no repo principal |
+| **Delete permanently** | AI leftovers, dead code, duplicate media, local databases, old secrets | Removed from the working tree and purged from all commits with `git-filter-repo` |
+| **Reorganize into `docs/`** | Technical, operational, or evaluation docs useful to the team | Moved/standardized under `docs/`, scrubbed of private traces, and referenced in `README.md` |
+| **Extract to `<repo>-docs`** | Large manuals, meeting notes, audio files, and historical reports that should leave the code repository | Filtered into a separate private repository with readback verification before purging from the main repo |
 
-## Requisitos
+## Requirements
 
 - `git`
-- `python3` (sem dependências externas para o auditor)
-- [`git-filter-repo`](https://github.com/newren/git-filter-repo) (para reescrita de histórico)
-- [`gh` CLI](https://cli.github.com/) (opcional, para criar `<repo>-docs`, limpar branches/descrição e confirmar readback no GitHub)
+- `python3` (no external dependencies required for the auditor)
+- [`git-filter-repo`](https://github.com/newren/git-filter-repo) (for history rewriting)
+- [`gh` CLI](https://cli.github.com/) (optional, to create `<repo>-docs`, clean branches/description, and verify readback on GitHub)
 
-## Instalação
+## Installation
 
-Clone no diretório de skills do seu agente (ou em `~/.agents/skills/` e crie symlinks para cada CLI):
+Clone into your agent skills directory (or into `~/.agents/skills/` and create symlinks for each CLI):
 
 ```bash
-git clone <url-deste-repositorio> ~/.agents/skills/repo-hygiene-reorg
+git clone <this-repo-url> ~/.agents/skills/repo-hygiene-reorg
 chmod +x ~/.agents/skills/repo-hygiene-reorg/scripts/audit-repo-hygiene.py
 ```
 
-Para expor em múltiplos clientes (exemplos):
+To expose it across multiple clients (examples):
 
 ```bash
 ln -sfn ~/.agents/skills/repo-hygiene-reorg ~/.claude/skills/repo-hygiene-reorg
@@ -44,38 +44,38 @@ ln -sfn ~/.agents/skills/repo-hygiene-reorg ~/.codex/skills/repo-hygiene-reorg
 ln -sfn ~/.agents/skills/repo-hygiene-reorg ~/.gemini/config/skills/repo-hygiene-reorg
 ```
 
-## Uso
+## Usage
 
-### Com o agente
+### With an Agent
 
-Peça diretamente no chat citando a skill:
+Ask directly in chat referencing the skill:
 
-- *"Usa a skill `repo-hygiene-reorg` para limpar os lixos de IA e código morto deste repo."*
-- *"Roda a `repo-hygiene-reorg`, move os docs de avaliação para `<repo>-docs` e limpa o histórico antes do force-push."*
+- *"Use the `repo-hygiene-reorg` skill to clean AI leftovers and dead code from this repo."*
+- *"Run `repo-hygiene-reorg`, move the evaluation docs to `<repo>-docs`, and scrub history before force-pushing."*
 
-### Script auditor standalone
+### Standalone Audit Script
 
-Inventário somente leitura da árvore atual (categorias, tamanhos em MB, worktrees, rastros de IA, IPs/caminhos locais e e-mails):
+Read-only inventory of the current working tree (categories, sizes in MB, worktrees, AI traces, IPs/local paths, and emails):
 
 ```bash
-python3 scripts/audit-repo-hygiene.py --repo /caminho/do/repo --inventory
+python3 scripts/audit-repo-hygiene.py --repo /path/to/repo --inventory
 ```
 
-Auditoria completa do histórico (caminhos, mensagens de commit, autores e todos os blobs não binários):
+Full history audit (paths, commit messages, authors, and all non-binary blobs):
 
 ```bash
 python3 scripts/audit-repo-hygiene.py \
-  --repo /caminho/do/repo \
+  --repo /path/to/repo \
   --audit-history \
   --ref main \
-  --extra-regex "dominio-privado\.local|10\.0\.0\.|Nome Real"
+  --extra-regex "private-domain\.local|10\.0\.0\.|Real Name"
 ```
 
-O modo `--audit-history` retorna código `0` apenas quando `PATH_HITS=0`, `MSG_HITS=0` e `BLOB_HITS=0`.
+The `--audit-history` mode exits with code `0` only when `PATH_HITS=0`, `MSG_HITS=0`, and `BLOB_HITS=0`.
 
-## Guardrails do fluxo
+## Workflow Guardrails
 
-1. **Backup obrigatório:** cria e verifica um `git bundle --all` antes de qualquer alteração.
-2. **Proteção a worktrees:** nunca executa `git-filter-repo` no diretório principal quando há worktrees anexadas ou alterações pendentes.
-3. **Gate de revisão pré-force-push:** permite validar tudo via branch temporária (`preview/clean-repo`) e preview local antes de sobrescrever a branch principal.
-4. **Preservação de features reais:** separa ferramentas de desenvolvimento usadas pelo agente de integrações legítimas da aplicação (como chamadas de API de IA do próprio produto).
+1. **Mandatory backup:** creates and verifies a `git bundle --all` before any change.
+2. **Worktree protection:** never runs `git-filter-repo` in the main directory when worktrees are attached or uncommitted changes exist.
+3. **Pre-force-push review gate:** allows validating everything via a temporary branch (`preview/clean-repo`) and local preview before overwriting the main branch.
+4. **Preserve real features:** separates developer tools used by the agent from legitimate application integrations (such as the product's own AI API calls).
